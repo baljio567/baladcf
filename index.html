@@ -3,56 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BALADCF2 Stock Valuation</title>
-<style>
-  :root { --bg:#f6f7f9; --card:#fff; --text:#1a1d21; --muted:#5f6b7a; --accent:#1f5fd6; --border:#d5dbe3; --warn:#b45309; --bad:#b91c1c; --ok:#15803d; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#14171b; --card:#1d2127; --text:#eceff3; --muted:#9aa5b4; --accent:#6ea0ff; --border:#343b45; --warn:#f59e0b; --bad:#f87171; --ok:#4ade80; }
-  }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:24px 16px; }
-  main { width:100%; max-width:820px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:28px; }
-  h1 { margin:0 0 6px; font-size:1.5rem; }
-  h2 { font-size:1.1rem; margin:26px 0 8px; }
-  p.sub { margin:0 0 22px; color:var(--muted); font-size:.95rem; }
-  label { display:block; font-size:.85rem; color:var(--muted); margin-bottom:6px; }
-  .row { display:flex; gap:10px; }
-  select, input { padding:10px; font-size:.95rem; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); min-width:0; }
-  select#company { flex:1; font-size:1rem; padding:11px 10px; }
-  button { padding:11px 20px; font-size:1rem; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; font-weight:600; }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  #result { margin-top:22px; display:none; }
-  a { color:var(--accent); }
-  .count { margin-top:18px; font-size:.8rem; color:var(--muted); }
-  .load { margin-top:12px; font-size:.85rem; color:var(--muted); } .load li { margin:6px 0; }
-  table { width:100%; border-collapse:collapse; font-size:.88rem; margin:6px 0 4px; }
-  th, td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:right; }
-  th:first-child, td:first-child { text-align:left; }
-  .form { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; }
-  .form .full { grid-column:1/-1; }
-  .form .f { display:flex; flex-direction:column; }
-  .form .f input, .form .f select { width:100%; }
-  .pair { display:flex; gap:8px; } .pair input { flex:1; } .pair select { width:130px; }
-  .note { font-size:.82rem; color:var(--muted); }
-  .box { border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin:12px 0; }
-  .warn { border-color:var(--warn); color:var(--warn); } .bad { border-color:var(--bad); color:var(--bad); }
-  .big { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
-  .big div { border:1px solid var(--border); border-radius:10px; padding:14px; }
-  .big b { display:block; font-size:1.6rem; margin-top:4px; }
-  .ok { color:var(--ok); }
-  @media (max-width:600px){ .form,.big{grid-template-columns:1fr;} .row{flex-direction:column;} }
-</style>
+<title>BALADCF Stock Valuation</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <main>
   <h1>BALADCF Stock Valuation</h1>
-  <p class="sub">Choose an NSE company and click Search to run the Baladcf two-stage DCF.</p>
+  <p class="sub">Choose an NSE company and click Search to see its Consolidated and Standalone Baladcf valuations.</p>
   <label for="company">Company</label>
   <div class="row">
     <select id="company"><option value="">Select a company…</option></select>
     <button id="go" disabled>Search</button>
   </div>
-  <div id="result" aria-live="polite"></div>
   <div class="count" id="count"></div>
   <details class="load">
     <summary>Load the full NSE list</summary>
@@ -65,16 +27,14 @@
 </main>
 <script src="companies.js"></script>
 <script>
-/* ---------- Company list ---------- */
-const sel = document.getElementById('company'), go = document.getElementById('go'), out = document.getElementById('result');
+const sel = document.getElementById('company'), go = document.getElementById('go');
 let list = window.COMPANIES || [];
 try { const s = JSON.parse(localStorage.getItem("nseFull") || "null"); if (Array.isArray(s) && s.length) list = s; } catch (e) {}
 function render() {
   sel.length = 1;
   const frag = document.createDocumentFragment();
   list.forEach(c => { const o = document.createElement("option"); o.value = c.symbol; o.textContent = c.name; frag.appendChild(o); });
-  sel.appendChild(frag);
-  go.disabled = true; out.style.display = "none";
+  sel.appendChild(frag); go.disabled = true;
   document.getElementById("count").textContent = list.length + " companies loaded";
 }
 render();
@@ -104,187 +64,10 @@ document.getElementById("csv").addEventListener("change", async e => {
   catch (err) { msg.textContent = "Loaded " + list.length + " companies (not saved; reload will reset)."; }
 });
 sel.addEventListener('change', () => { go.disabled = !sel.value; });
-
-/* ---------- BALADCF engine (fixed assumptions) ---------- */
-const A = { g1:0.10, g2:0.08, gT:0.0, r:0.10, mos:0.10 };
-function baladcf(fcfs, ncl, cash, shares) {
-  const start = (fcfs[0] + fcfs[1] + fcfs[2]) / 3;
-  const rows = []; let prev = start, pvSum = 0;
-  for (let y = 1; y <= 10; y++) {
-    const g = y <= 5 ? A.g1 : A.g2, f = prev * (1 + g), df = 1 / Math.pow(1 + A.r, y), pv = f * df;
-    rows.push({ y, g, f, df, pv }); pvSum += pv; prev = f;
-  }
-  const f10 = rows[9].f, tv = f10 * (1 + A.gT) / (A.r - A.gT), pvtv = tv / Math.pow(1 + A.r, 10);
-  const netDebt = ncl - cash, equity = pvSum + pvtv - netDebt, iv = equity / shares, mosP = iv * (1 - A.mos);
-  return { start, rows, pvSum, f10, tv, pvtv, netDebt, equity, iv, mosP };
-}
-/* independent closed-form check (geometric sums) */
-function check(res, fcfs, ncl, cash, shares) {
-  const S = (fcfs[0] + fcfs[1] + fcfs[2]) / 3, r = 1.08 / 1.10;
-  const pvSumCF = 5 * S + S * r * (1 - Math.pow(r, 5)) / (1 - r);
-  const pvtvCF = S * Math.pow(1.10, 5) * Math.pow(1.08, 5) / 0.10 / Math.pow(1.10, 10);
-  const eqCF = pvSumCF + pvtvCF - (ncl - cash);
-  const close = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
-  return [
-    ["Sum of ten annual PVs equals reported PV of forecast FCF", close(res.rows.reduce((s, r) => s + r.pv, 0), res.pvSum)],
-    ["Year-by-year PV total matches independent closed-form calculation", close(pvSumCF, res.pvSum)],
-    ["PV of terminal value matches independent calculation", close(pvtvCF, res.pvtv)],
-    ["Equity value = PV of FCF + PV of TV − Net debt (matches independent calculation)", close(eqCF, res.equity)],
-    ["Intrinsic value × shares = equity value", close(res.iv * shares, res.equity)],
-    ["MOS price = 90% of intrinsic value", close(res.mosP, res.iv * 0.9)]
-  ];
-}
-
-/* ---------- Formatting helpers ---------- */
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const n2 = x => x.toLocaleString('en-IN', { minimumFractionDigits:2, maximumFractionDigits:2 });
-const n6 = x => x.toFixed(6);
-const FIN = /\b(bank|finance|financial|financ|insurance|nbfc|housing finance|capital markets|credit|lending|microfinance|assurance|amc|asset management)\b/i;
-
-/* ---------- Search click: open the Baladcf workspace ---------- */
 go.addEventListener('click', () => {
   const c = list.find(x => x.symbol === sel.value); if (!c) return;
-  const sc = 'https://www.screener.in/company/' + encodeURIComponent(c.symbol) + '/consolidated/';
-  const scS = 'https://www.screener.in/company/' + encodeURIComponent(c.symbol) + '/';
-  const tl = 'https://trendlyne.com/';
-  const basisSel = id => `<select id="${id}"><option value="">Basis…</option><option>Consolidated</option><option>Standalone</option><option>Not stated by source</option></select>`;
-  out.style.display = 'block';
-  out.innerHTML = `
-    <h2 style="margin-top:0">${esc(c.name)} <span class="note">(NSE: ${esc(c.symbol)})</span></h2>
-    <div class="box">
-      <b>Sources (open and copy the exact figures):</b>
-      <ul>
-        <li><a href="${sc}" target="_blank" rel="noopener">Screener.in – consolidated page</a> · <a href="${scS}" target="_blank" rel="noopener">standalone page</a> → Free Cash Flow for the latest 3 completed years, shares outstanding</li>
-        <li><a href="${tl}" target="_blank" rel="noopener">Trendlyne.com</a> (search ${esc(c.symbol)}) → annual fields <i>Total Non Current Liabilities Ann.</i> and <i>Cash Plus Cash Equivalents Ann.</i></li>
-      </ul>
-      <p class="note">Figures in ₹ crore, shares in crore. Nothing is estimated: if a required field is missing, the valuation is skipped.</p>
-    </div>
-    <div id="bankwarn"></div>
-    <div class="form">
-      <div class="f full"><label>Latest annual reporting year used (e.g. FY2025, March 2025)</label><input id="fy" placeholder="FY2025"></div>
-      <div class="f full"><label>Free Cash Flow, latest 3 completed years (₹ crore, Screener.in) — FY of each</label>
-        <div class="pair"><input id="fy1" placeholder="FY label (oldest)"><input id="f1" type="number" step="any" placeholder="FCF ₹ cr"></div>
-        <div class="pair" style="margin-top:6px"><input id="fy2" placeholder="FY label"><input id="f2" type="number" step="any" placeholder="FCF ₹ cr"></div>
-        <div class="pair" style="margin-top:6px"><input id="fy3" placeholder="FY label (latest)"><input id="f3" type="number" step="any" placeholder="FCF ₹ cr"></div>
-        <div style="margin-top:6px">${basisSel('b_fcf')}</div></div>
-      <div class="f"><label>Total Non Current Liabilities Ann. (₹ crore, Trendlyne)</label><div class="pair"><input id="ncl" type="number" step="any">${basisSel('b_ncl')}</div></div>
-      <div class="f"><label>Cash Plus Cash Equivalents Ann. (₹ crore, Trendlyne)</label><div class="pair"><input id="cash" type="number" step="any">${basisSel('b_cash')}</div></div>
-      <div class="f"><label>Shares outstanding (crore shares, Screener.in)</label><div class="pair"><input id="shares" type="number" step="any">${basisSel('b_sh')}</div></div>
-      <div class="f"><label>&nbsp;</label><button id="run">Run Baladcf</button></div>
-    </div>
-    <div id="auto" class="box">Fetching financial data automatically…</div>
-    <div id="report"></div>`;
-  if (FIN.test(c.name)) {
-    document.getElementById('bankwarn').innerHTML = `<div class="box warn"><b>Bank / financial institution detected.</b> Conventional industrial FCF DCF is generally unsuitable here, because lending and deposit cash flows distort FCF. Baladcf will not force a normal valuation. If this company is not a financial institution, you can proceed.<br><label style="margin-top:8px;color:inherit"><input type="checkbox" id="notfin"> This is not a bank or financial institution</label></div>`;
-  }
-  document.getElementById('run').addEventListener('click', () => run(c));
-  autoFill(c);
-  out.scrollIntoView({ behavior:'smooth', block:'start' });
+  location.href = 'result.html?symbol=' + encodeURIComponent(c.symbol) + '&name=' + encodeURIComponent(c.name);
 });
-
-async function autoFill(c) {
-  const box = document.getElementById("auto"), set = (id, val) => { document.getElementById(id).value = val; };
-  const fail = msg => { box.className = "box warn"; box.innerHTML = "<b>Automatic fetch not completed.</b> " + esc(msg) + " You can still type the figures below (Baladcf never estimates missing data)."; };
-  let d;
-  try {
-    const r = await fetch("/api/baladcf?symbol=" + encodeURIComponent(c.symbol));
-    if (!r.ok) throw new Error("server returned " + r.status);
-    d = await r.json();
-  } catch (e) { return fail("The data server could not be reached (" + e.message + "). It works only on the deployed (Vercel) site, not when index.html is opened from a file."); }
-  if (document.getElementById("auto") !== box) return;
-  const i = d.inputs || {};
-  if (i.fcf && i.fcf.length === 3) i.fcf.forEach((x, k) => { set("fy" + (k + 1), x.fy); set("f" + (k + 1), x.value); });
-  if (i.fcf) { set("fy", i.fcf[2].fy); set("b_fcf", i.fcfBasis || "Not stated by source"); }
-  if (i.ncl) { set("ncl", i.ncl.value); set("b_ncl", i.basis || "Not stated by source"); }
-  if (i.cash) { set("cash", i.cash.value); set("b_cash", i.basis || "Not stated by source"); }
-  if (i.shares) { set("shares", i.shares.value); set("b_sh", i.basis || "Not stated by source"); }
-  const lines = [];
-  if (i.fcf) lines.push("FCF: " + i.fcf.map(x => esc(x.fy) + " = " + n2(x.value)).join("; ") + " (" + esc(i.fcf[0].source) + ")");
-  if (i.ncl) lines.push("Non-current liabilities, " + esc(i.ncl.fy) + ": " + n2(i.ncl.value) + " (" + esc(i.ncl.source) + ")");
-  if (i.cash) lines.push("Cash equivalents, " + esc(i.cash.fy) + ": " + n2(i.cash.value) + " (" + esc(i.cash.source) + ")");
-  if (i.shares) lines.push("Shares, " + esc(i.shares.fy) + ": " + n2(i.shares.value) + " crore (" + esc(i.shares.source) + ")");
-  const links = (d.sources || []).map(s => "<a href=\"" + esc(s.url) + "\" target=\"_blank\" rel=\"noopener\">" + esc(s.name) + "</a>").join(", ");
-  if (d.ok) {
-    box.className = "box";
-    box.innerHTML = "<b>Data retrieved automatically</b> (₹ crore) — sources: " + links + "<ul>" + lines.map(l => "<li>" + l + "</li>").join("") + "</ul><p class=\"note\">Basis is not stated by the source, so the result will be labelled provisional until you confirm consolidated/standalone. Running Baladcf…</p>";
-    run(c);
-  } else {
-    box.className = "box warn";
-    box.innerHTML = "<b>Some required data could not be found automatically.</b> Missing: " + d.missing.map(esc).join("; ") + "." + (d.notes || []).map(x => "<br>" + esc(x)).join("") + (lines.length ? "<ul>" + lines.map(l => "<li>" + l + "</li>").join("") + "</ul>" : "") + "<p>Per Baladcf rules the valuation is skipped until every required field is available. Fill the missing fields from another source below, then click Run Baladcf.</p>";
-  }
-}
-
-function run(c) {
-  const v = id => document.getElementById(id).value.trim();
-  const rep = document.getElementById('report');
-  const stop = (title, msg) => { rep.innerHTML = `<div class="box bad"><b>${esc(title)}</b><br>${msg}</div>`; };
-  if (FIN.test(c.name) && !(document.getElementById('notfin') || {}).checked)
-    return stop('Valuation not performed – financial institution', 'A conventional industrial FCF DCF is generally unsuitable for banks and financial institutions because lending and deposit cash flows distort FCF. Baladcf does not force a normal valuation.');
-  const missing = [];
-  [['fy','Reporting year'],['fy1','FY label for FCF year 1'],['f1','FCF year 1'],['fy2','FY label for FCF year 2'],['f2','FCF year 2'],['fy3','FY label for FCF year 3'],['f3','FCF year 3'],
-   ['ncl','Total Non Current Liabilities Ann. (Trendlyne)'],['cash','Cash Plus Cash Equivalents Ann. (Trendlyne)'],['shares','Shares outstanding (Screener.in)'],
-   ['b_fcf','Basis of FCF'],['b_ncl','Basis of non-current liabilities'],['b_cash','Basis of cash'],['b_sh','Basis of shares']]
-   .forEach(([id, label]) => { if (!v(id)) missing.push(label); });
-  if (missing.length) return stop('Valuation skipped – required input missing', 'Missing: ' + missing.map(esc).join('; ') + '.<br>Baladcf never estimates missing figures. If Trendlyne does not show an exact annual field, this stock must be skipped.');
-  const fcfs = [+v('f1'), +v('f2'), +v('f3')], ncl = +v('ncl'), cash = +v('cash'), shares = +v('shares');
-  if ([...fcfs, ncl, cash, shares].some(x => !isFinite(x))) return stop('Invalid number', 'Please enter plain numbers only.');
-  if (shares <= 0) return stop('Invalid shares outstanding', 'Shares outstanding must be greater than zero.');
-  const bases = { 'FCF': v('b_fcf'), 'Non-current liabilities': v('b_ncl'), 'Cash equivalents': v('b_cash'), 'Shares': v('b_sh') };
-  const unverified = Object.values(bases).includes("Not stated by source");
-  const mixed = new Set(Object.values(bases)).size > 1 || unverified;
-  const res = baladcf(fcfs, ncl, cash, shares);
-  if (res.start <= 0) return stop('Baladcf is unsuitable for this stock', `The three-year average FCF is ₹ ${n2(res.start)} crore (zero or negative). A positive-growth DCF built on this starting point is not reliable, so no intrinsic value is presented.`);
-  const checks = check(res, fcfs, ncl, cash, shares), allOk = checks.every(x => x[1]);
-  const fyl = [v('fy1'), v('fy2'), v('fy3')];
-  const rowsHtml = res.rows.map(r => `<tr><td>${r.y}</td><td>${(r.g*100).toFixed(0)}%</td><td>${n2(r.f)}</td><td>${n6(r.df)}</td><td>${n2(r.pv)}</td></tr>`).join('');
-  const R = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
-  rep.innerHTML = `
-    ${mixed ? `<div class="box warn"><b>PROVISIONAL – reporting basis not confirmed or mixed.</b> ${Object.entries(bases).map(([k,b]) => esc(k)+': '+esc(b)).join(' · ')}. ${unverified ? 'The data source does not state whether figures are consolidated or standalone; confirm and select the basis to remove this label. ' : ''}Consolidated and standalone figures should not be mixed.</div>` : ''}
-    <div class="big"><div>Intrinsic value per share<b>₹ ${n2(res.iv)}</b></div><div>10% margin-of-safety price<b>₹ ${n2(res.mosP)}</b></div></div>
-    <h2>Section A – Company and source information</h2>
-    <table>
-      ${R('Company / NSE ticker', esc(c.name) + ' / ' + esc(c.symbol))}
-      ${R('Latest annual reporting year used', esc(v('fy')))}
-      ${R('Basis (FCF · NCL · Cash · Shares)', Object.values(bases).map(esc).join(' · '))}
-      ${R('FCF ' + esc(fyl[0]) + ' (Screener.in, sourced)', n2(fcfs[0]) + ' ₹ cr')}
-      ${R('FCF ' + esc(fyl[1]) + ' (Screener.in, sourced)', n2(fcfs[1]) + ' ₹ cr')}
-      ${R('FCF ' + esc(fyl[2]) + ' (Screener.in, sourced)', n2(fcfs[2]) + ' ₹ cr')}
-      ${R('Average starting FCF (calculated)', n2(res.start) + ' ₹ cr')}
-      ${R('Total Non Current Liabilities Ann. (Trendlyne, sourced)', n2(ncl) + ' ₹ cr')}
-      ${R('Cash Plus Cash Equivalents Ann. (Trendlyne, sourced)', n2(cash) + ' ₹ cr')}
-      ${R('Net debt = NCL − cash (calculated)', n2(res.netDebt) + ' ₹ cr')}
-      ${R('Shares outstanding (Screener.in, sourced)', n2(shares) + ' crore')}
-    </table>
-    <p class="note">Assumptions (fixed): Stage 1 growth 10% (years 1–5), Stage 2 growth 8% (years 6–10), terminal growth 0%, discount rate 10%, margin of safety 10%.</p>
-    <h2>Section B – Ten-year FCF forecast</h2>
-    <table><tr><th>Year</th><th>Growth</th><th>Forecast FCF (₹ cr)</th><th>Discount factor</th><th>Present value (₹ cr)</th></tr>${rowsHtml}
-      <tr><td colspan="4"><b>PV of forecast FCF (sum)</b></td><td><b>${n2(res.pvSum)}</b></td></tr></table>
-    <h2>Section C – Final valuation calculation</h2>
-    <table>
-      ${R('Starting FCF', '₹ ' + n2(res.start) + ' crore')}
-      ${R('PV of forecast FCF', '₹ ' + n2(res.pvSum) + ' crore')}
-      ${R('Year 10 FCF', '₹ ' + n2(res.f10) + ' crore')}
-      ${R('Terminal value (Year 10 FCF ÷ 0.10)', '₹ ' + n2(res.tv) + ' crore')}
-      ${R('PV of terminal value', '₹ ' + n2(res.pvtv) + ' crore')}
-      ${R('Non-current liabilities', '₹ ' + n2(ncl) + ' crore')}
-      ${R('Cash equivalents', '₹ ' + n2(cash) + ' crore')}
-      ${R('Net debt', '₹ ' + n2(res.netDebt) + ' crore')}
-      ${R('Equity value', '₹ ' + n2(res.equity) + ' crore')}
-      ${R('Shares outstanding', n2(shares) + ' crore shares')}
-      ${R('<b>Intrinsic value per share</b>', '<b>₹ ' + n2(res.iv) + '</b>')}
-      ${R('<b>10% margin-of-safety price</b>', '<b>₹ ' + n2(res.mosP) + '</b>')}
-    </table>
-    <div class="box"><b>Verification ${allOk ? '<span class="ok">– all checks passed</span>' : '<span style="color:var(--bad)">– FAILED</span>'}</b>
-      <ul>${checks.map(x => `<li>${x[1] ? '✓' : '✗'} ${esc(x[0])}</li>`).join('')}</ul></div>
-    <h2>Section D – Short interpretation</h2>
-    <ul>
-      <li><b>Intrinsic value</b> is what one share is worth under Baladcf's fixed assumptions: 10% growth for 5 years, 8% for 5 more, 0% terminal growth, discounted at 10%.</li>
-      <li><b>Margin-of-safety price</b> (₹ ${n2(res.mosP)}) is the intrinsic value minus 10%, a price that leaves a cushion if the assumptions prove optimistic.</li>
-      <li>Starting FCF is <b>positive</b> (₹ ${n2(res.start)} crore). Historical FCF: ${fyl.map((l,i)=>esc(l)+' '+n2(fcfs[i])).join(', ')}.${fcfs.some(x => x < 0) ? ' <b>Note: at least one year of FCF is negative.</b>' : ''}${Math.max(...fcfs) > 3 * Math.max(0.0001, Math.min(...fcfs.filter(x=>x>0), Infinity)) ? ' FCF varies a lot between years, so the 3-year average may be unrepresentative.' : ''}</li>
-      <li>Data quality: ${mixed ? 'mixed consolidated/standalone inputs (provisional).' : 'a single reporting basis was used for all inputs.'} The figures are exactly what you entered from Screener.in and Trendlyne; please confirm the reporting-year column of each.</li>
-      <li>Limitations: the model ignores the business's actual growth outlook, uses a flat 10% discount rate, and Baladcf's net debt (non-current liabilities − cash) is a custom definition that can include non-debt items. This is a valuation exercise, not a buy or sell recommendation.</li>
-    </ul>`;
-}
 </script>
 </body>
 </html>
