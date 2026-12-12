@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BALADCF Result</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <p><a href="index.html">← Back to search</a></p>
+  <h1 id="title">BALADCF result</h1>
+  <p class="sub" id="sub">Fetching financial data…</p>
+  <div id="bankwarn"></div>
+  <div class="sum" id="summary"></div>
+  <div id="panels"></div>
+</main>
+<script src="engine.js"></script>
+<script>
+const qs = new URLSearchParams(location.search);
+const c = { symbol: (qs.get('symbol') || '').trim(), name: (qs.get('name') || qs.get('symbol') || '').trim() };
+const BASES = ['Consolidated', 'Standalone'], pid = b => b.slice(0, 4).toLowerCase();
+const status = { Consolidated: { s: 'Fetching…' }, Standalone: { s: 'Fetching…' } };
+
+if (!c.symbol) { document.getElementById('title').textContent = 'No company selected'; document.getElementById('sub').innerHTML = '<a href="index.html">Go back and choose a company.</a>'; }
+else init();
+
+function init() {
+  document.title = 'BALADCF – ' + c.name;
+  document.getElementById('title').textContent = c.name;
+  document.getElementById('sub').textContent = 'NSE: ' + c.symbol + ' · Baladcf valuation on both reporting bases';
+  if (FIN.test(c.name)) document.getElementById('bankwarn').innerHTML = `<div class="box warn"><b>Bank / financial institution detected.</b> Conventional industrial FCF DCF is generally unsuitable here, because lending and deposit cash flows distort FCF. Baladcf will not force a normal valuation.<br><label style="margin-top:8px;color:inherit"><input type="checkbox" id="notfin"> This is not a bank or financial institution</label></div>`;
+  const basisSel = (id, b) => `<select id="${id}"><option ${b==='Consolidated'?'selected':''}>Consolidated</option><option ${b==='Standalone'?'selected':''}>Standalone</option><option>Not stated by source</option></select>`;
+  document.getElementById('panels').innerHTML = BASES.map(b => { const p = pid(b); return `
+    <section class="panel" id="panel_${p}">
+      <h2>${b} result</h2>
+      <div class="box" id="${p}_auto">Fetching ${b.toLowerCase()} data automatically…</div>
+      <details><summary>Inputs (₹ crore, shares in crore) – edit if needed</summary>
+      <div class="form">
+        <div class="f full"><label>Latest annual reporting year used</label><input id="${p}_fy"></div>
+        <div class="f full"><label>Free Cash Flow, latest 3 completed years</label>
+          <div class="pair"><input id="${p}_fy1" placeholder="FY label (oldest)"><input id="${p}_f1" type="number" step="any"></div>
+          <div class="pair" style="margin-top:6px"><input id="${p}_fy2" placeholder="FY label"><input id="${p}_f2" type="number" step="any"></div>
+          <div class="pair" style="margin-top:6px"><input id="${p}_fy3" placeholder="FY label (latest)"><input id="${p}_f3" type="number" step="any"></div>
+          <div style="margin-top:6px">${basisSel(p+'_b_fcf', b)}</div></div>
+        <div class="f"><label>Total Non Current Liabilities (annual)</label><div class="pair"><input id="${p}_ncl" type="number" step="any">${basisSel(p+'_b_ncl', b)}</div></div>
+        <div class="f"><label>Cash Plus Cash Equivalents (annual)</label><div class="pair"><input id="${p}_cash" type="number" step="any">${basisSel(p+'_b_cash', b)}</div></div>
+        <div class="f"><label>Shares outstanding (crore)</label><div class="pair"><input id="${p}_shares" type="number" step="any">${basisSel(p+'_b_sh', b)}</div></div>
+        <div class="f"><label>&nbsp;</label><button id="${p}_run">Run Baladcf</button></div>
+      </div></details>
+      <div id="${p}_report"></div>
+    </section>`; }).join('');
+  BASES.forEach(b => document.getElementById(pid(b) + '_run').addEventListener('click', () => run(b)));
+  drawSummary();
+  load();
+}
+
+function run(b) {
+  const p = pid(b), get = k => document.getElementById(p + '_' + k).value.trim();
+  const r = reportHtml(c, get, b);
+  document.getElementById(p + '_report').innerHTML = r.html;
+  status[b] = { s: r.status, iv: r.iv, mos: r.mos }; drawSummary();
+}
+function drawSummary() {
+  document.getElementById('summary').innerHTML = BASES.map(b => { const x = status[b];
+    return `<div><small>${b}</small>${x.iv !== undefined ? `<b>₹ ${n2(x.iv)}</b><small>Intrinsic value · MOS price ₹ ${n2(x.mos)} · ${esc(x.s)}</small>` : `<b>—</b><small>${esc(x.s)}</small>`}</div>`; }).join('');
+}
+
+async function load() {
+  const fillBasis = (b, d) => {
+    const p = pid(b), set = (id, v) => { document.getElementById(p + '_' + id).value = v; }, i = d.inputs || {};
+    if (i.fcf && i.fcf.length === 3) i.fcf.forEach((x, k) => { set('fy' + (k + 1), x.fy); set('f' + (k + 1), x.value); });
+    if (i.fcf) { set('fy', i.fcf[2].fy); set('b_fcf', i.fcfBasis || 'Not stated by source'); }
+    if (i.ncl) { set('ncl', i.ncl.value); set('b_ncl', i.basis || 'Not stated by source'); }
+    if (i.cash) { set('cash', i.cash.value); set('b_cash', i.basis || 'Not stated by source'); }
+    if (i.shares) { set('shares', i.shares.value); set('b_sh', i.basis || b); }
+    const lines = [];
+    if (i.fcf) lines.push('FCF: ' + i.fcf.map(x => esc(x.fy) + ' = ' + n2(x.value)).join('; ') + ' (' + esc(i.fcf[0].source) + ')');
+    if (i.ncl) lines.push('Non-current liabilities, ' + esc(i.ncl.fy) + ': ' + n2(i.ncl.value) + ' (' + esc(i.ncl.source) + ')');
+    if (i.cash) lines.push('Cash equivalents, ' + esc(i.cash.fy) + ': ' + n2(i.cash.value) + ' (' + esc(i.cash.source) + ')');
+    if (i.shares) lines.push('Shares, ' + esc(i.shares.fy) + ': ' + n2(i.shares.value) + ' crore (' + esc(i.shares.source) + ')');
+    const links = (d.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(', ');
+    const box = document.getElementById(p + '_auto'), list = lines.length ? '<ul>' + lines.map(l => '<li>' + l + '</li>').join('') + '</ul>' : '';
+    const notes = (d.notes || []).map(x => '<br>' + esc(x)).join('');
+    if (d.ok) { box.className = 'box'; box.innerHTML = '<b>Data retrieved automatically</b> — sources: ' + links + list + (notes ? '<p class="note">' + notes + '</p>' : ''); run(b); }
+    else { box.className = 'box warn'; box.innerHTML = '<b>' + b + ' valuation skipped – required data not found.</b> Missing: ' + d.missing.map(esc).join('; ') + '.' + notes + list + '<p>Baladcf never estimates missing data. Open “Inputs”, fill the missing fields from a source you trust (e.g. Trendlyne ' + b.toLowerCase() + ' view) and click Run Baladcf.</p>';
+      status[b] = { s: 'Skipped – data missing' }; drawSummary(); }
+  };
+  try {
+    const r = await fetch('/api/baladcf?symbol=' + encodeURIComponent(c.symbol));
+    if (!r.ok) throw new Error('server returned ' + r.status);
+    const d = await r.json();
+    if (!d.panels) throw new Error(d.error || 'unexpected reply');
+    BASES.forEach(b => fillBasis(b, d.panels[b]));
+  } catch (e) {
+    BASES.forEach(b => { const box = document.getElementById(pid(b) + '_auto'); box.className = 'box warn';
+      box.innerHTML = 'Automatic fetch not completed (' + esc(e.message) + '). It works only on the deployed (Vercel) site. You can type the figures under “Inputs”.';
+      status[b] = { s: 'Automatic fetch failed' }; });
+    drawSummary();
+  }
+}
+</script>
+</body>
+</html>
