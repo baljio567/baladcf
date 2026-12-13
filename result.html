@@ -35,7 +35,7 @@ function init() {
     <section class="panel" id="panel_${p}">
       <h2>${b} result</h2>
       <div class="box" id="${p}_auto">Fetching ${b.toLowerCase()} data automatically…</div>
-      <details><summary>Inputs (₹ crore, shares in crore) – edit if needed</summary>
+      <details id="${p}_inputs"><summary>Inputs (₹ crore, shares in crore) – edit if needed</summary>
       <div class="form">
         <div class="f full"><label>Latest annual reporting year used</label><input id="${p}_fy"></div>
         <div class="f full"><label>Free Cash Flow, latest 3 completed years</label>
@@ -83,10 +83,13 @@ async function load() {
     const links = (d.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(', ');
     const box = document.getElementById(p + '_auto'), list = lines.length ? '<ul>' + lines.map(l => '<li>' + l + '</li>').join('') + '</ul>' : '';
     const notes = (d.notes || []).map(x => '<br>' + esc(x)).join('');
-    const logHtml = '<details><summary>Provider log (what each website returned)</summary><ul>' + (d.log || []).map(l => '<li>' + (l.ok ? '✓' : '✗') + ' <b>' + esc(l.provider) + '</b>' + (l.basis ? ' (' + esc(l.basis) + ')' : '') + ': ' + esc(l.msg) + '</li>').join('') + '</ul></details>';
+    const logHtml = '<details' + (d.ok ? '' : ' open') + '><summary>Provider log (what each website returned)</summary><ul>' + (d.log || []).map(l => '<li>' + (l.ok ? '✓' : '✗') + ' <b>' + esc(l.provider) + '</b>' + (l.basis ? ' (' + esc(l.basis) + ')' : '') + ': ' + esc(l.msg) + '</li>').join('') + '</ul></details>';
     if (d.ok) { box.className = 'box'; box.innerHTML = '<b>Data retrieved automatically</b> — sources: ' + links + list + (notes ? '<p class="note">' + notes + '</p>' : '') + logHtml; run(b); }
-    else { box.className = 'box warn'; box.innerHTML = '<b>' + b + ' valuation skipped – required data not found.</b> Missing: ' + d.missing.map(esc).join('; ') + '.' + notes + list + logHtml + '<p>Baladcf never estimates missing data. Open “Inputs”, fill the missing fields from a source you trust (e.g. Trendlyne ' + b.toLowerCase() + ' view) and click Run Baladcf.</p>';
-      status[b] = { s: 'Skipped – data missing' }; drawSummary(); }
+    else { box.className = 'box warn'; box.innerHTML = '<b>' + b + ' valuation skipped – required data not found.</b> Missing: ' + d.missing.map(esc).join('; ') + '.' + notes + list + logHtml + '<p>Baladcf never estimates missing data. The red boxes in “Inputs” below are the missing figures: type them (from a source you trust, e.g. Trendlyne or the company\'s results, ' + b.toLowerCase() + ' basis) and click Run Baladcf.</p>';
+      status[b] = { s: 'Skipped – data missing' }; drawSummary();
+      const det = document.getElementById(p + '_inputs'); if (det) det.open = true;
+      ['f1','f2','f3','ncl','cash','shares'].forEach(k => { const el = document.getElementById(p + '_' + k); if (el && !el.value) { el.classList.add('need'); el.addEventListener('input', () => el.classList.remove('need'), { once: true }); } });
+      ['fy1','fy2','fy3','fy'].forEach(k => { const el = document.getElementById(p + '_' + k); if (el && !el.value) el.classList.add('need'); }); }
   };
   try {
     const r = await fetch('/api/baladcf?symbol=' + encodeURIComponent(c.symbol));

@@ -9,14 +9,14 @@ BALADCF website - how to put it online (free, no programming tools needed)
    (If it is already deployed, Vercel redeploys by itself after step 2.)
 5. Open your Vercel link, pick a company and click Search.
 
-How the data is collected
-- Search opens result.html with two panels: Consolidated and Standalone. Moneycontrol is used first.
-- Moneycontrol pages used (standalone and consolidated are separate pages, so the basis is certain):
-    balance sheet:  Total Non-Current Liabilities, Cash And Cash Equivalents, Equity Share Capital
-    cash flow:      Net Cash From Operating Activities and Purchase Of Fixed Assets
-    ratios:         Face Value
-- Free cash flow = Net Cash From Operating Activities - Purchase Of Fixed Assets (Moneycontrol has no FCF row), latest 3 years.
-- Shares = Equity Share Capital / Face Value.
-- Screener.in is used ONLY to fill a figure Moneycontrol could not provide, for the same year and basis. The panel says so.
-- If a figure is still missing, that panel is skipped and its "Provider log" shows exactly what each website returned.
+How the data is collected (several websites, per figure, same financial year, known basis)
+- Free cash flow:      Screener.in "Free Cash Flow" row -> Moneycontrol (cash from operations - purchase of fixed assets) -> Yahoo.
+- Non-current liabilities: Moneycontrol -> Yahoo -> Screener.in (Borrowings + Other Liabilities, labelled PROVISIONAL).
+- Cash equivalents:    Moneycontrol -> Yahoo -> Screener.in (Other Assets breakdown).
+- Shares:              Moneycontrol -> Screener.in (Equity Capital / Face Value) -> Yahoo.
+- Yahoo does not say consolidated or standalone, so it is used for a basis ONLY after its numbers are matched against
+  Screener.in's figures for that basis. In practice Yahoo is used for Consolidated.
+- Each panel shows the source and year of every figure, and a "Provider log" of what every website returned.
+- If a figure is still missing, the panel opens "Inputs" and marks the missing boxes in RED. Type the figure (from Trendlyne,
+  the company's results, etc.) and click Run Baladcf.
 - Banks and financial companies are not valued; average FCF of zero or less is rejected.
