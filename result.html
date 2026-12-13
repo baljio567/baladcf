@@ -71,9 +71,9 @@ async function load() {
     const p = pid(b), set = (id, v) => { document.getElementById(p + '_' + id).value = v; }, i = d.inputs || {};
     if (i.fcf && i.fcf.length === 3) i.fcf.forEach((x, k) => { set('fy' + (k + 1), x.fy); set('f' + (k + 1), x.value); });
     if (i.fcf) { set('fy', i.fcf[2].fy); set('b_fcf', i.fcfBasis || 'Not stated by source'); }
-    if (i.ncl) { set('ncl', i.ncl.value); set('b_ncl', i.basis || 'Not stated by source'); }
-    if (i.cash) { set('cash', i.cash.value); set('b_cash', i.basis || 'Not stated by source'); }
-    if (i.shares) { set('shares', i.shares.value); set('b_sh', i.basis || b); }
+    if (i.ncl) { set('ncl', i.ncl.value); set('b_ncl', i.nclBasis || 'Not stated by source'); }
+    if (i.cash) { set('cash', i.cash.value); set('b_cash', i.cashBasis || 'Not stated by source'); }
+    if (i.shares) { set('shares', i.shares.value); set('b_sh', i.sharesBasis || b); }
     const lines = [];
     if (i.fcf) lines.push('FCF: ' + i.fcf.map(x => esc(x.fy) + ' = ' + n2(x.value)).join('; ') + ' (' + esc(i.fcf[0].source) + ')');
     if (i.ncl) lines.push('Non-current liabilities, ' + esc(i.ncl.fy) + ': ' + n2(i.ncl.value) + ' (' + esc(i.ncl.source) + ')');
@@ -82,8 +82,9 @@ async function load() {
     const links = (d.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(', ');
     const box = document.getElementById(p + '_auto'), list = lines.length ? '<ul>' + lines.map(l => '<li>' + l + '</li>').join('') + '</ul>' : '';
     const notes = (d.notes || []).map(x => '<br>' + esc(x)).join('');
-    if (d.ok) { box.className = 'box'; box.innerHTML = '<b>Data retrieved automatically</b> — sources: ' + links + list + (notes ? '<p class="note">' + notes + '</p>' : ''); run(b); }
-    else { box.className = 'box warn'; box.innerHTML = '<b>' + b + ' valuation skipped – required data not found.</b> Missing: ' + d.missing.map(esc).join('; ') + '.' + notes + list + '<p>Baladcf never estimates missing data. Open “Inputs”, fill the missing fields from a source you trust (e.g. Trendlyne ' + b.toLowerCase() + ' view) and click Run Baladcf.</p>';
+    const logHtml = '<details><summary>Provider log (what each website returned)</summary><ul>' + (d.log || []).map(l => '<li>' + (l.ok ? '✓' : '✗') + ' <b>' + esc(l.provider) + '</b>' + (l.basis ? ' (' + esc(l.basis) + ')' : '') + ': ' + esc(l.msg) + '</li>').join('') + '</ul></details>';
+    if (d.ok) { box.className = 'box'; box.innerHTML = '<b>Data retrieved automatically</b> — sources: ' + links + list + (notes ? '<p class="note">' + notes + '</p>' : '') + logHtml; run(b); }
+    else { box.className = 'box warn'; box.innerHTML = '<b>' + b + ' valuation skipped – required data not found.</b> Missing: ' + d.missing.map(esc).join('; ') + '.' + notes + list + logHtml + '<p>Baladcf never estimates missing data. Open “Inputs”, fill the missing fields from a source you trust (e.g. Trendlyne ' + b.toLowerCase() + ' view) and click Run Baladcf.</p>';
       status[b] = { s: 'Skipped – data missing' }; drawSummary(); }
   };
   try {
