@@ -48,6 +48,7 @@ function reportHtml(c, get, panelBasis) {
   const bases = { 'FCF': get('b_fcf'), 'Non-current liabilities': get('b_ncl'), 'Cash equivalents': get('b_cash'), 'Shares': get('b_sh') };
   const unverified = Object.values(bases).includes('Not stated by source');
   const wrong = Object.values(bases).some(b => b !== 'Not stated by source' && b !== panelBasis);
+  const proxy = get('proxy') === '1';
   const mixed = new Set(Object.values(bases)).size > 1 || unverified;
   const res = baladcf(fcfs, ncl, cash, shares);
   if (res.start <= 0) return bad('Baladcf is unsuitable for this stock', `The three-year average FCF is ₹ ${n2(res.start)} crore (zero or negative). A positive-growth DCF built on this starting point is not reliable, so no intrinsic value is presented.`, 'Unsuitable (average FCF ≤ 0)');
@@ -58,6 +59,7 @@ function reportHtml(c, get, panelBasis) {
   const html = `
     ${wrong ? `<div class="box bad"><b>Basis mismatch.</b> This panel is ${esc(panelBasis)} but a field is set to a different basis. Fix the selection before relying on this result.</div>` : ''}
     ${mixed ? `<div class="box warn"><b>PROVISIONAL – reporting basis not confirmed or mixed.</b> ${Object.entries(bases).map(([k,b]) => esc(k)+': '+esc(b)).join(' · ')}. ${unverified ? 'A data source did not state whether its figures are consolidated or standalone; confirm and select the basis to remove this label. ' : ''}Consolidated and standalone figures should not be mixed.</div>` : ''}
+    ${proxy ? '<div class="box warn"><b>PROVISIONAL – non-current liabilities is a Screener.in-based figure.</b> Screener.in does not publish "Total Non Current Liabilities". The value used is Borrowings + Other Liabilities for the same year, which can include some current liabilities (so it tends to be conservative). Replace it with the exact figure in Inputs if you have it.</div>' : ''}
     <div class="big"><div>Intrinsic value per share<b>₹ ${n2(res.iv)}</b></div><div>10% margin-of-safety price<b>₹ ${n2(res.mosP)}</b></div></div>
     <h3>Section A – Company and source information</h3>
     <table>
@@ -102,5 +104,5 @@ function reportHtml(c, get, panelBasis) {
       <li>Data quality: ${mixed ? 'basis not confirmed or mixed (provisional).' : 'a single reporting basis was used for all inputs.'} Please confirm the reporting-year column of each figure.</li>
       <li>Limitations: the model ignores the business's actual growth outlook, uses a flat 10% discount rate, and Baladcf's net debt (non-current liabilities − cash) is a custom definition that can include non-debt items. This is a valuation exercise, not a buy or sell recommendation.</li>
     </ul>`;
-  return { html, status: mixed || wrong ? 'Provisional' : 'Complete', iv: res.iv, mos: res.mosP };
+  return { html, status: mixed || wrong || proxy ? 'Provisional' : 'Complete', iv: res.iv, mos: res.mosP };
 }
