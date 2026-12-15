@@ -35,7 +35,7 @@ function init() {
     <section class="panel" id="panel_${p}">
       <h2>${b} result</h2>
       <div class="box" id="${p}_auto">Fetching ${b.toLowerCase()} data automatically…</div>
-      <details id="${p}_inputs"><summary>Inputs (₹ crore, shares in crore) – edit if needed</summary>
+      <details><summary>Inputs (₹ crore, shares in crore) – edit if needed</summary>
       <div class="form">
         <div class="f full"><label>Latest annual reporting year used</label><input id="${p}_fy"></div>
         <div class="f full"><label>Free Cash Flow, latest 3 completed years</label>
@@ -43,10 +43,10 @@ function init() {
           <div class="pair" style="margin-top:6px"><input id="${p}_fy2" placeholder="FY label"><input id="${p}_f2" type="number" step="any"></div>
           <div class="pair" style="margin-top:6px"><input id="${p}_fy3" placeholder="FY label (latest)"><input id="${p}_f3" type="number" step="any"></div>
           <div style="margin-top:6px">${basisSel(p+'_b_fcf', b)}</div></div>
-        <div class="f"><label>Non-current liabilities (annual; Screener: Borrowings + Other Liabilities)</label><div class="pair"><input id="${p}_ncl" type="number" step="any">${basisSel(p+'_b_ncl', b)}</div></div>
+        <div class="f"><label>Total Non Current Liabilities (annual)</label><div class="pair"><input id="${p}_ncl" type="number" step="any">${basisSel(p+'_b_ncl', b)}</div></div>
         <div class="f"><label>Cash Plus Cash Equivalents (annual)</label><div class="pair"><input id="${p}_cash" type="number" step="any">${basisSel(p+'_b_cash', b)}</div></div>
         <div class="f"><label>Shares outstanding (crore)</label><div class="pair"><input id="${p}_shares" type="number" step="any">${basisSel(p+'_b_sh', b)}</div></div>
-        <input type="hidden" id="${p}_proxy"><div class="f"><label>&nbsp;</label><button id="${p}_run">Run Baladcf</button></div>
+        <div class="f"><label>&nbsp;</label><button id="${p}_run">Run Baladcf</button></div>
       </div></details>
       <div id="${p}_report"></div>
     </section>`; }).join('');
@@ -71,10 +71,9 @@ async function load() {
     const p = pid(b), set = (id, v) => { document.getElementById(p + '_' + id).value = v; }, i = d.inputs || {};
     if (i.fcf && i.fcf.length === 3) i.fcf.forEach((x, k) => { set('fy' + (k + 1), x.fy); set('f' + (k + 1), x.value); });
     if (i.fcf) { set('fy', i.fcf[2].fy); set('b_fcf', i.fcfBasis || 'Not stated by source'); }
-    set('proxy', i.nclProxy ? '1' : '');
-    if (i.ncl) { set('ncl', i.ncl.value); set('b_ncl', i.nclBasis || 'Not stated by source'); }
-    if (i.cash) { set('cash', i.cash.value); set('b_cash', i.cashBasis || 'Not stated by source'); }
-    if (i.shares) { set('shares', i.shares.value); set('b_sh', i.sharesBasis || b); }
+    if (i.ncl) { set('ncl', i.ncl.value); set('b_ncl', i.basis || 'Not stated by source'); }
+    if (i.cash) { set('cash', i.cash.value); set('b_cash', i.basis || 'Not stated by source'); }
+    if (i.shares) { set('shares', i.shares.value); set('b_sh', i.basis || b); }
     const lines = [];
     if (i.fcf) lines.push('FCF: ' + i.fcf.map(x => esc(x.fy) + ' = ' + n2(x.value)).join('; ') + ' (' + esc(i.fcf[0].source) + ')');
     if (i.ncl) lines.push('Non-current liabilities, ' + esc(i.ncl.fy) + ': ' + n2(i.ncl.value) + ' (' + esc(i.ncl.source) + ')');
@@ -83,13 +82,9 @@ async function load() {
     const links = (d.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(', ');
     const box = document.getElementById(p + '_auto'), list = lines.length ? '<ul>' + lines.map(l => '<li>' + l + '</li>').join('') + '</ul>' : '';
     const notes = (d.notes || []).map(x => '<br>' + esc(x)).join('');
-    const logHtml = '<details' + (d.ok ? '' : ' open') + '><summary>Provider log (what each website returned)</summary><ul>' + (d.log || []).map(l => '<li>' + (l.ok ? '✓' : '✗') + ' <b>' + esc(l.provider) + '</b>' + (l.basis ? ' (' + esc(l.basis) + ')' : '') + ': ' + esc(l.msg) + '</li>').join('') + '</ul></details>';
-    if (d.ok) { box.className = 'box'; box.innerHTML = '<b>Data retrieved automatically</b> — sources: ' + links + list + (notes ? '<p class="note">' + notes + '</p>' : '') + logHtml; run(b); }
-    else { box.className = 'box warn'; box.innerHTML = '<b>' + b + ' valuation skipped – required data not found.</b> Missing: ' + d.missing.map(esc).join('; ') + '.' + notes + list + logHtml + '<p>Baladcf never estimates missing data. The red boxes in “Inputs” below are the missing figures: type them (from a source you trust, e.g. Trendlyne or the company\'s results, ' + b.toLowerCase() + ' basis) and click Run Baladcf.</p>';
-      status[b] = { s: 'Skipped – data missing' }; drawSummary();
-      const det = document.getElementById(p + '_inputs'); if (det) det.open = true;
-      ['f1','f2','f3','ncl','cash','shares'].forEach(k => { const el = document.getElementById(p + '_' + k); if (el && !el.value) { el.classList.add('need'); el.addEventListener('input', () => el.classList.remove('need'), { once: true }); } });
-      ['fy1','fy2','fy3','fy'].forEach(k => { const el = document.getElementById(p + '_' + k); if (el && !el.value) el.classList.add('need'); }); }
+    if (d.ok) { box.className = 'box'; box.innerHTML = '<b>Data retrieved automatically</b> — sources: ' + links + list + (notes ? '<p class="note">' + notes + '</p>' : ''); run(b); }
+    else { box.className = 'box warn'; box.innerHTML = '<b>' + b + ' valuation skipped – required data not found.</b> Missing: ' + d.missing.map(esc).join('; ') + '.' + notes + list + '<p>Baladcf never estimates missing data. Open “Inputs”, fill the missing fields from a source you trust (e.g. Trendlyne ' + b.toLowerCase() + ' view) and click Run Baladcf.</p>';
+      status[b] = { s: 'Skipped – data missing' }; drawSummary(); }
   };
   try {
     const r = await fetch('/api/baladcf?symbol=' + encodeURIComponent(c.symbol));
