@@ -39,9 +39,9 @@ function init() {
       <div class="form">
         <div class="f full"><label>Latest annual reporting year used</label><input id="${p}_fy"></div>
         <div class="f full"><label>Free Cash Flow, latest 3 completed years</label>
-          <div class="pair"><input id="${p}_fy1" placeholder="FY label (oldest)"><input id="${p}_f1" type="number" step="any"></div>
-          <div class="pair" style="margin-top:6px"><input id="${p}_fy2" placeholder="FY label"><input id="${p}_f2" type="number" step="any"></div>
-          <div class="pair" style="margin-top:6px"><input id="${p}_fy3" placeholder="FY label (latest)"><input id="${p}_f3" type="number" step="any"></div>
+          <div class="pair"><input id="${p}_fy1" placeholder="FY (oldest)"><input id="${p}_f1" type="number" step="any"></div>
+          <div class="pair" style="margin-top:6px"><input id="${p}_fy2" placeholder="FY"><input id="${p}_f2" type="number" step="any"></div>
+          <div class="pair" style="margin-top:6px"><input id="${p}_fy3" placeholder="FY (latest)"><input id="${p}_f3" type="number" step="any"></div>
           <div style="margin-top:6px">${basisSel(p+'_b_fcf', b)}</div></div>
         <div class="f"><label>Total Non Current Liabilities (annual)</label><div class="pair"><input id="${p}_ncl" type="number" step="any">${basisSel(p+'_b_ncl', b)}</div></div>
         <div class="f"><label>Cash Plus Cash Equivalents (annual)</label><div class="pair"><input id="${p}_cash" type="number" step="any">${basisSel(p+'_b_cash', b)}</div></div>
