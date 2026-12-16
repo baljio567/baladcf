@@ -20,3 +20,8 @@ How the two results work
   figures are used for a basis only when Yahoo's FCF matches Screener's FCF for that basis.
 - If a panel cannot be completed (often Standalone), it is skipped and says exactly what is missing. Open "Inputs" in that panel,
   type the figures (e.g. from Trendlyne's standalone view) and click Run Baladcf.
+
+Latest changes
+- The Inputs ("edit if needed") section no longer has any dropdown boxes. The basis (Consolidated / Standalone) is fixed per panel.
+- A disclaimer is shown on the search page and on the results page: not a SEBI-registered advisor, data may be inaccurate,
+  check it yourself, and the site mostly considers consolidated data.

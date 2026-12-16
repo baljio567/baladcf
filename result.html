@@ -13,7 +13,9 @@
   <p class="sub" id="sub">Fetching financial data…</p>
   <div id="bankwarn"></div>
   <div class="sum" id="summary"></div>
+  <aside class="disclaimer"><b>Disclaimer:</b> I am not a SEBI-registered advisor. The data may be inaccurate, so please check it yourself. This site mostly considers consolidated data.</aside>
   <div id="panels"></div>
+  <aside class="disclaimer"><b>Disclaimer:</b> I am not a SEBI-registered advisor. The data may be inaccurate, so please check it yourself. This site mostly considers consolidated data.</aside>
 </main>
 <script src="engine.js"></script>
 <script>
@@ -30,18 +32,19 @@ function init() {
   document.getElementById('title').textContent = c.name;
   document.getElementById('sub').textContent = 'NSE: ' + c.symbol + ' · Baladcf valuation on both reporting bases';
   if (FIN.test(c.name)) document.getElementById('bankwarn').innerHTML = `<div class="box warn"><b>Bank / financial institution detected.</b> Conventional industrial FCF DCF is generally unsuitable here, because lending and deposit cash flows distort FCF. Baladcf will not force a normal valuation.<br><label style="margin-top:8px;color:inherit"><input type="checkbox" id="notfin"> This is not a bank or financial institution</label></div>`;
-  const basisSel = (id, b) => `<select id="${id}"><option ${b==='Consolidated'?'selected':''}>Consolidated</option><option ${b==='Standalone'?'selected':''}>Standalone</option><option>Not stated by source</option></select>`;
+  const basisSel = (id, b) => `<input type="hidden" id="${id}" value="${b}">`;
   document.getElementById('panels').innerHTML = BASES.map(b => { const p = pid(b); return `
     <section class="panel" id="panel_${p}">
       <h2>${b} result</h2>
       <div class="box" id="${p}_auto">Fetching ${b.toLowerCase()} data automatically…</div>
       <details><summary>Inputs (₹ crore, shares in crore) – edit if needed</summary>
       <div class="form">
+        <p class="note full" style="grid-column:1/-1;margin:0">Basis of these inputs: <b>${b}</b> (figures in ₹ crore, shares in crore)</p>
         <div class="f full"><label>Latest annual reporting year used</label><input id="${p}_fy"></div>
         <div class="f full"><label>Free Cash Flow, latest 3 completed years</label>
-          <div class="pair"><input id="${p}_fy1" placeholder="FY (oldest)"><input id="${p}_f1" type="number" step="any"></div>
-          <div class="pair" style="margin-top:6px"><input id="${p}_fy2" placeholder="FY"><input id="${p}_f2" type="number" step="any"></div>
-          <div class="pair" style="margin-top:6px"><input id="${p}_fy3" placeholder="FY (latest)"><input id="${p}_f3" type="number" step="any"></div>
+          <div class="pair"><input id="${p}_fy1" placeholder="FY label (oldest)"><input id="${p}_f1" type="number" step="any"></div>
+          <div class="pair" style="margin-top:6px"><input id="${p}_fy2" placeholder="FY label"><input id="${p}_f2" type="number" step="any"></div>
+          <div class="pair" style="margin-top:6px"><input id="${p}_fy3" placeholder="FY label (latest)"><input id="${p}_f3" type="number" step="any"></div>
           <div style="margin-top:6px">${basisSel(p+'_b_fcf', b)}</div></div>
         <div class="f"><label>Total Non Current Liabilities (annual)</label><div class="pair"><input id="${p}_ncl" type="number" step="any">${basisSel(p+'_b_ncl', b)}</div></div>
         <div class="f"><label>Cash Plus Cash Equivalents (annual)</label><div class="pair"><input id="${p}_cash" type="number" step="any">${basisSel(p+'_b_cash', b)}</div></div>

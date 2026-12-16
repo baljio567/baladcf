@@ -27,3 +27,5 @@ th, td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:righ
 .sum { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0; }
 .sum div { border:1px solid var(--border); border-radius:10px; padding:12px 14px; } .sum b { display:block; font-size:1.3rem; margin:4px 0; } .sum small { color:var(--muted); }
 @media (max-width:640px){ .form,.big,.sum{grid-template-columns:1fr;} .row{flex-direction:column;} .pair select{width:120px;} }
+
+.disclaimer { border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:10px 14px; margin:16px 0; font-size:.85rem; line-height:1.45; }

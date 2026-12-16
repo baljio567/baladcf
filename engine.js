@@ -57,7 +57,7 @@ function reportHtml(c, get, panelBasis) {
   const R = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
   const html = `
     ${wrong ? `<div class="box bad"><b>Basis mismatch.</b> This panel is ${esc(panelBasis)} but a field is set to a different basis. Fix the selection before relying on this result.</div>` : ''}
-    ${mixed ? `<div class="box warn"><b>PROVISIONAL – reporting basis not confirmed or mixed.</b> ${Object.entries(bases).map(([k,b]) => esc(k)+': '+esc(b)).join(' · ')}. ${unverified ? 'A data source did not state whether its figures are consolidated or standalone; confirm and select the basis to remove this label. ' : ''}Consolidated and standalone figures should not be mixed.</div>` : ''}
+    ${mixed ? `<div class="box warn"><b>PROVISIONAL – reporting basis not confirmed or mixed.</b> ${Object.entries(bases).map(([k,b]) => esc(k)+': '+esc(b)).join(' · ')}. ${unverified ? 'A data source did not state whether its figures are consolidated or standalone; treat this result as provisional and confirm the basis yourself. ' : ''}Consolidated and standalone figures should not be mixed.</div>` : ''}
     <div class="big"><div>Intrinsic value per share<b>₹ ${n2(res.iv)}</b></div><div>10% margin-of-safety price<b>₹ ${n2(res.mosP)}</b></div></div>
     <h3>Section A – Company and source information</h3>
     <table>
