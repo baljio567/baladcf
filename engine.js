@@ -59,7 +59,7 @@ function reportHtml(c, get, panelBasis) {
     ${wrong ? `<div class="box bad"><b>Basis mismatch.</b> This panel is ${esc(panelBasis)} but a field is set to a different basis. Fix the selection before relying on this result.</div>` : ''}
     ${mixed ? `<div class="box warn"><b>PROVISIONAL – reporting basis not confirmed or mixed.</b> ${Object.entries(bases).map(([k,b]) => esc(k)+': '+esc(b)).join(' · ')}. ${unverified ? 'A data source did not state whether its figures are consolidated or standalone; treat this result as provisional and confirm the basis yourself. ' : ''}Consolidated and standalone figures should not be mixed.</div>` : ''}
     <div class="big"><div>Intrinsic value per share<b>₹ ${n2(res.iv)}</b></div><div>10% margin-of-safety price<b>₹ ${n2(res.mosP)}</b></div></div>
-    <h3>Section A – Company and source information</h3>
+    <h3>Company and Source information</h3>
     <table>
       ${R('Company / NSE ticker', esc(c.name) + ' / ' + esc(c.symbol))}
       ${R('Latest annual reporting year used', esc(get('fy')))}
@@ -74,7 +74,7 @@ function reportHtml(c, get, panelBasis) {
       ${R('Shares outstanding (sourced)', n2(shares) + ' crore')}
     </table>
     <p class="note">Assumptions (fixed): Stage 1 growth 10% (years 1–5), Stage 2 growth 8% (years 6–10), terminal growth 0%, discount rate 10%, margin of safety 10%.</p>
-    <h3>Section B – Ten-year FCF forecast</h3>
+    <h3>Ten-year FCF forecast</h3>
     <table><tr><th>Year</th><th>Growth</th><th>Forecast FCF (₹ cr)</th><th>Discount factor</th><th>Present value (₹ cr)</th></tr>${rowsHtml}
       <tr><td colspan="4"><b>PV of forecast FCF (sum)</b></td><td><b>${n2(res.pvSum)}</b></td></tr></table>
     <h3>Section C – Final valuation calculation</h3>
@@ -94,7 +94,7 @@ function reportHtml(c, get, panelBasis) {
     </table>
     <div class="box"><b>Verification ${allOk ? '<span class="ok">– all checks passed</span>' : '<span style="color:var(--bad)">– FAILED</span>'}</b>
       <ul>${checks.map(x => `<li>${x[1] ? '✓' : '✗'} ${esc(x[0])}</li>`).join('')}</ul></div>
-    <h3>Section D – Short interpretation</h3>
+    <h3>Short interpretation</h3>
     <ul>
       <li><b>Intrinsic value</b> is what one share is worth under Baladcf's fixed assumptions: 10% growth for 5 years, 8% for 5 more, 0% terminal growth, discounted at 10%.</li>
       <li><b>Margin-of-safety price</b> (₹ ${n2(res.mosP)}) is the intrinsic value minus 10%, a price that leaves a cushion if the assumptions prove optimistic.</li>
