@@ -9,7 +9,7 @@ label { display:block; font-size:.85rem; color:var(--muted); margin-bottom:6px; 
 .row { display:flex; gap:10px; }
 select, input { padding:10px; font-size:.95rem; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); min-width:0; }
 select#company { flex:1; font-size:1rem; padding:11px 10px; }
-button { padding:11px 20px; font-size:1rem; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; font-weight:600; }
+button,back { padding:11px 20px; font-size:1rem; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; font-weight:600; }
 button:disabled { opacity:.5; cursor:not-allowed; }
 a { color:var(--accent); } .count { margin-top:18px; font-size:.8rem; color:var(--muted); }
 .load { margin-top:12px; font-size:.85rem; color:var(--muted); } .load li { margin:6px 0; }
