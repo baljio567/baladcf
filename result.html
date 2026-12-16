@@ -31,7 +31,7 @@ function init() {
   document.title = 'BALADCF – ' + c.name;
   document.getElementById('title').textContent = c.name;
   document.getElementById('sub').textContent = 'NSE: ' + c.symbol + ' · Baladcf valuation on both reporting bases';
-  if (FIN.test(c.name)) document.getElementById('bankwarn').innerHTML = `<div class="box warn"><b>Bank / financial institution detected.</b> Conventional industrial FCF DCF is generally unsuitable here, because lending and deposit cash flows distort FCF. Baladcf will not force a normal valuation.<br><label style="margin-top:8px;color:inherit"><input type="checkbox" id="notfin"> This is not a bank or financial institution</label></div>`;
+  if (FIN.test(c.name)) document.getElementById('bankwarn').innerHTML = `<div class="box warn"><b>Bank / financial institution detected.</b> Conventional industrial FCF DCF is generally unsuitable here, because lending and deposit cash flows distort FCF. Baladcf will not force a normal valuation.<br></div>`;
   const basisSel = (id, b) => `<input type="hidden" id="${id}" value="${b}">`;
   document.getElementById('panels').innerHTML = BASES.map(b => { const p = pid(b); return `
     <section class="panel" id="panel_${p}">
